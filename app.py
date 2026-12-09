@@ -147,61 +147,51 @@ def render_sidebar() -> tuple[str, str]:
             help="Supports full HTTPS URLs, .git URLs, or owner/repo shorthand.",
         )
 
-        github_pat = st.text_input(
+        # Keep value="" so server secrets are NEVER rendered into visitor HTML
+        github_pat_input = st.text_input(
             "GitHub PAT (Optional)",
             type="password",
-            value=_get_secret_or_env("GITHUB_TOKEN"),
+            value="",
+            placeholder="Uses server token if configured",
             help="Boosts GitHub API quota from 60 to 5,000 requests/hour.",
         )
 
         with st.expander("API Keys Override (Optional)", expanded=False):
-            gemini_key = st.text_input(
+            gemini_input = st.text_input(
                 "Gemini API Key",
                 type="password",
-                value=_get_secret_or_env("GEMINI_API_KEY"),
+                value="",
+                placeholder="Uses server key if configured",
             )
-            groq_key = st.text_input(
+            groq_input = st.text_input(
                 "Groq API Key",
                 type="password",
-                value=_get_secret_or_env("GROQ_API_KEY"),
+                value="",
+                placeholder="Uses server key if configured",
             )
+
+        # Resolve effective keys server-side (user override takes priority over server secrets)
+        effective_github_pat = github_pat_input.strip() or _get_secret_or_env("GITHUB_TOKEN")
+        effective_gemini_key = gemini_input.strip() or _get_secret_or_env("GEMINI_API_KEY")
+        effective_groq_key = groq_input.strip() or _get_secret_or_env("GROQ_API_KEY")
 
         index_clicked = st.button("Index Repository", type="primary", use_container_width=True)
 
         if index_clicked:
             if not repo_url.strip():
                 st.error("Please enter a GitHub repository URL.")
-            elif not gemini_key or not groq_key:
+            elif not effective_gemini_key or not effective_groq_key:
                 st.error("Both GEMINI_API_KEY and GROQ_API_KEY are required.")
             else:
                 try:
                     _run_indexing_pipeline(
                         repo_url=repo_url.strip(),
-                        github_token=github_pat.strip(),
-                        gemini_key=gemini_key,
-                        groq_key=groq_key,
+                        github_token=effective_github_pat,
+                        gemini_key=effective_gemini_key,
+                        groq_key=effective_groq_key,
                     )
                 except Exception as exc:
                     st.error(f"Indexing failed: {exc}")
-
-        meta = st.session_state.get("repo_meta")
-        if meta:
-            st.divider()
-            st.subheader("Indexed Metrics")
-            st.caption(f"**Repo:** `{meta['repo_full_name']}` (`{meta['default_branch']}`)")
-
-            col1, col2 = st.columns(2)
-            col1.metric("Files Indexed", meta["files_indexed"])
-            col2.metric("FAISS Vectors", meta["vectors_indexed"])
-
-            st.caption(f"**Top Languages:** {', '.join(meta['top_languages'])}")
-            if meta["truncated"]:
-                st.info(
-                    f"Prioritized top {meta['files_indexed']} of {meta['total_candidates']} "
-                    "matching source files to stay fast and lightweight."
-                )
-
-    return gemini_key, groq_key
 
 
 def render_onboarding_tab(meta: dict) -> None:
