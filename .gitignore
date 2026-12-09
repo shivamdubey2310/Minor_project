@@ -1,0 +1,15 @@
+# Environments & Secrets
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local Artifacts
+.DS_Store
+*.faiss
+*.pkl
