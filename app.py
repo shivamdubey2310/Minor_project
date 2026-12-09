@@ -192,6 +192,24 @@ def render_sidebar() -> tuple[str, str]:
                     )
                 except Exception as exc:
                     st.error(f"Indexing failed: {exc}")
+        meta = st.session_state.get("repo_meta")
+        if meta:
+            st.divider()
+            st.subheader("Indexed Metrics")
+            st.caption(f"**Repo:** `{meta['repo_full_name']}` (`{meta['default_branch']}`)")
+
+            col1, col2 = st.columns(2)
+            col1.metric("Files Indexed", meta["files_indexed"])
+            col2.metric("FAISS Vectors", meta["vectors_indexed"])
+
+            st.caption(f"**Top Languages:** {', '.join(meta['top_languages'])}")
+            if meta["truncated"]:
+                st.info(
+                    f"Prioritized top {meta['files_indexed']} of {meta['total_candidates']} "
+                    "matching source files to stay fast and lightweight."
+                )
+
+    return effective_gemini_key, effective_groq_key
 
 
 def render_onboarding_tab(meta: dict) -> None:
